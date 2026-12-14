@@ -1,0 +1,49 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: access-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: access_control
+    networks:
+      - access-net
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: access-server
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      MONGO_URI: mongodb://mongo:27017/access_control
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+    expose:
+      - "4000"
+    networks:
+      - access-net
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: access-client
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "8080:80"
+    networks:
+      - access-net
+
+volumes:
+  mongo-data:
+
+networks:
+  access-net:
+    driver: bridge
